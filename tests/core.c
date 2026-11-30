@@ -416,7 +416,24 @@ static void TestAdaptiveTime(void) {
  puts("ADAPTIVE TIME TARGET TESTS PASS");
 }
 
+static void TestHistoryLmr(void) {
+ /* All exclusions override history, and history can only preserve more depth. */
+ for(int depth=1;depth<MAXDEPTH;depth++) for(int count=1;count<=32;count++) {
+  int low=LateMoveReduction(depth,count,0,1,0,0,0);
+  int high=LateMoveReduction(depth,count,0,1,0,0,16384);
+  assert(high>=0 && high<=low && low<=2);
+  if(depth>=3) assert(low<=depth-2);
+  assert(LateMoveReduction(depth,count,1,1,0,0,16384)==0);
+  assert(LateMoveReduction(depth,count,0,0,0,0,16384)==0);
+  assert(LateMoveReduction(depth,count,0,1,1,0,16384)==0);
+  assert(LateMoveReduction(depth,count,0,1,0,1,16384)==0);
+ }
+ assert(LateMoveReduction(6,8,0,1,0,0,2047)==2);
+ assert(LateMoveReduction(6,8,0,1,0,0,2048)==1);
+ assert(LateMoveReduction(4,4,0,1,0,0,2048)==0);
+}
 int main(void) {
+ TestHistoryLmr();
  ReferenceInitMvvLva();
  setbuf(stdout,NULL);AllInit();TestLegalProbe();TestPvDrawTermination();EngineOptions->UseBook=FALSE;
  S_BOARD p={0};S_SEARCHINFO info={0};info.options=*EngineOptions;info.GAME_MODE=UCIMODE;

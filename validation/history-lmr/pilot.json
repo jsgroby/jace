@@ -1,0 +1,53 @@
+{
+  "baseline_commit": "ad0a3c571901f65eee9bcf20c994ab8ad5c166ab",
+  "cohorts": {
+    "diagnostic": {
+      "positions": 48,
+      "changed_moves": 3,
+      "deeper": 2,
+      "equal": 31,
+      "shallower": 15,
+      "node_ratio": 0.9899020484416019
+    },
+    "heldout": {
+      "positions": 24,
+      "changed_moves": 2,
+      "deeper": 0,
+      "equal": 18,
+      "shallower": 6,
+      "node_ratio": 0.9925740083814704
+    }
+  },
+  "reference": [
+    {
+      "index": 56,
+      "cohort": "heldout",
+      "scores": [
+        {
+          "nodes": 500000,
+          "baseline": -4,
+          "candidate": 23,
+          "candidate_minus_baseline": 27
+        }
+      ]
+    },
+    {
+      "index": 68,
+      "cohort": "heldout",
+      "scores": [
+        {
+          "nodes": 500000,
+          "baseline": -45,
+          "candidate": -53,
+          "candidate_minus_baseline": -8
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "positions": 11,
+    "eligible": 371119,
+    "adjusted": 13749
+  },
+  "decision": "Proceed to paired match; no strength claim"
+}

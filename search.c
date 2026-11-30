@@ -162,6 +162,15 @@ static int RootAllowed(const S_SEARCHINFO *info,int move) {
  for(int i=0;i<info->excludedCount;i++) if(info->excludedMoves[i]==move) return FALSE;
  return TRUE;
 }
+/* Positive history is bounded by 16384. Unrewarded moves are not failures.
+   Preserve eligibility and reduce a well-established quiet move one ply less. */
+static int LateMoveReduction(int depth,int legal,int inCheck,int quiet,int givesCheck,int killer,int history) {
+ if(inCheck || !quiet || givesCheck || killer || depth<3 || legal<4) return 0;
+ int reduction=depth>=6 && legal>=8 ? 2:1;
+ if(history>=2048) reduction--;
+ if(reduction>depth-2) reduction=depth-2;
+ return reduction;
+}
 static int AlphaBeta(int alpha,int beta,int depth,S_BOARD *pos,S_SEARCHINFO *info,int doNull) {
  ASSERT(CheckBoard(pos));
  if(depth<=0) return Quiescence(alpha,beta,pos,info);
@@ -194,14 +203,13 @@ static int AlphaBeta(int alpha,int beta,int depth,S_BOARD *pos,S_SEARCHINFO *inf
   if(!pos->ply && !RootAllowed(info,move)) continue;
   int quiet=!(move&(MFLAGCAP|MFLAGPROM));
   int killer=move==pos->searchKillers[0][pos->ply] || move==pos->searchKillers[1][pos->ply];
+  /* Read the moving piece before MakeMove empties its origin square. */
+  int moveHistory=quiet?pos->searchHistory[pos->pieces[FROMSQ(move)]][TOSQ(move)]:0;
   if(!MakeMove(pos,move)) continue;
   legal++;
   int childDepth=depth-1,reduced=childDepth;
   int givesCheck=SqAttacked(pos->KingSq[pos->side],pos->side^1,pos);
-  if(!inCheck && quiet && !givesCheck && !killer && depth>=3 && legal>=4) {
-   reduced-=depth>=6 && legal>=8 ? 2:1;
-   if(reduced<1) reduced=1;
-  }
+  reduced-=LateMoveReduction(depth,legal,inCheck,quiet,givesCheck,killer,moveHistory);
   if(legal==1) score=-AlphaBeta(-beta,-alpha,childDepth,pos,info,TRUE);
   else {
    score=-AlphaBeta(-alpha-1,-alpha,reduced,pos,info,TRUE);
