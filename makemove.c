@@ -40,7 +40,8 @@ static void ClearPiece(const int sq, S_BOARD *pos) {
 	
     HASH_PCE(pce,sq);
 	
-	pos->pieces[sq] = EMPTY;
+	NeuralChange(pos,pce,sq,-1);
+ pos->pieces[sq] = EMPTY;
     pos->material[col] -= PieceVal[pce];
 	
 	if(PieceBig[pce]) {
@@ -82,7 +83,8 @@ static void AddPiece(const int sq, S_BOARD *pos, const int pce) {
 
     HASH_PCE(pce,sq);
 	
-	pos->pieces[sq] = pce;
+	NeuralChange(pos,pce,sq,1);
+ pos->pieces[sq] = pce;
 
     if(PieceBig[pce]) {
 			pos->bigPce[col]++;
@@ -117,7 +119,9 @@ static void MovePiece(const int from, const int to, S_BOARD *pos) {
 #endif
 
 	HASH_PCE(pce,from);
-	pos->pieces[from] = EMPTY;
+	NeuralChange(pos,pce,from,-1);
+ NeuralChange(pos,pce,to,1);
+ pos->pieces[from] = EMPTY;
 	
 	HASH_PCE(pce,to);
 	pos->pieces[to] = pce;

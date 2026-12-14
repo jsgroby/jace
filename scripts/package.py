@@ -36,7 +36,7 @@ shutil.copy2(release_exe, stage/exe)
 # Test the exact staged executable, not whichever mode was copied to the root.
 subprocess.run([sys.executable, str(root/'tests/portable_smoke.py'), str(stage/exe)], check=True, timeout=120)
 subprocess.run([sys.executable, str(root/'tests/smp_smoke.py'), str(stage/exe)], check=True, timeout=120)
-for doc in ['README.md', 'BUILDING.md', 'CI.md', 'PLAYING.md', 'CREDITS.md', 'RELEASE_NOTES.md', 'LICENSE']:
+for doc in ['README.md', 'BUILDING.md', 'CI.md', 'PLAYING.md', 'CREDITS.md', 'NEURAL.md', 'RELEASE_NOTES.md', 'LICENSE']:
     shutil.copy2(root/doc, stage/doc)
 shutil.copy2(root/'vendor/fathom/LICENSE', stage/'LICENSE-Fathom.txt')
 shutil.copy2(root/'SYZYGY.md', stage/'SYZYGY.md')
@@ -47,6 +47,7 @@ for pattern in ['LICENSE*', 'COPYING*', 'NOTICE*']:
 (stage/'BUILD.json').write_text(json.dumps({'version': version, 'commit': sha, 'platform': a.platform,
     'ref': ref, 'run_id': os.environ.get('GITHUB_RUN_ID'),
     'compiler': subprocess.check_output([os.environ.get('CC', 'cc'), '--version'], text=True).splitlines()[0],
+    'network_source_sha256': hashlib.sha256((root/'network.inc').read_bytes()).hexdigest(),
     'book_included': False}, indent=2)+'\n')
 (stage/'SHA256SUMS').write_text(''.join(f'{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n'
     for f in sorted(stage.iterdir()) if f.is_file()))

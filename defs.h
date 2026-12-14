@@ -26,7 +26,7 @@ exit(1);}
 
 typedef unsigned long long U64;
 
-#define ENGINE_VERSION "1.5.2"
+#define ENGINE_VERSION "2.0"
 #define ENGINE_AUTHOR "Jeffrey S. Groby"
 #define NAME "Jace " ENGINE_VERSION
 #define BRD_SQ_NUM 120
@@ -111,6 +111,8 @@ typedef struct {
 typedef struct {
 
 	int pieces[BRD_SQ_NUM];
+ int32_t nn[2][16];
+ int nnCount;
 	U64 pawns[3];
 
 	int KingSq[2];
@@ -144,6 +146,10 @@ typedef struct {
 	int searchKillers[2][MAXDEPTH];
 
 } S_BOARD;
+void NeuralRefresh(S_BOARD *pos);
+void NeuralChange(S_BOARD *pos,int piece,int sq,int sign);
+int NeuralScore(const S_BOARD *pos);
+int NeuralValid(const S_BOARD *pos);
 
 typedef struct { int base,mg,eg; } S_PAWNSCORE;
 typedef struct {

@@ -27,6 +27,7 @@ static int PceListOk(const S_BOARD *pos) {
 #endif
 
 int CheckBoard(const S_BOARD *pos) {
+ ASSERT(NeuralValid(pos));
 #ifndef DEBUG
  (void)pos; return TRUE;
 #else
@@ -117,6 +118,7 @@ int CheckBoard(const S_BOARD *pos) {
 }
 
 void UpdateListsMaterial(S_BOARD *pos) {
+ NeuralRefresh(pos);
 
 	int piece,sq,index,colour;
 

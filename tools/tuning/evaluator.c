@@ -51,6 +51,7 @@ int main(int argc,char **argv) {
   for(size_t i=0;i<count;i++) {
    const Sample *sample=&samples[i];board.side=sample->side;
    RESTORE_FIELD(pieces);RESTORE_FIELD(pceNum);RESTORE_FIELD(pList);RESTORE_FIELD(KingSq);RESTORE_FIELD(material);RESTORE_FIELD(pawns);
+   NeuralRefresh(&board);
    int score=EvalPositionForSearch(&board,NULL,TRUE)*(board.side==WHITE?1:-1);
    if(k==0) printf("%d\n",score);
    else {double prediction=1.0/(1.0+pow(10.0,-k*(double)score/400.0));double delta=prediction-sample->result;error+=delta*delta;}

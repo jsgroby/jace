@@ -1,36 +1,25 @@
-# JACE 1.5.2
+# JACE 2.0
 
-JACE 1.5.2 gives the accepted baseline a distinct version for external testing,
-including CCRL submission. Author: Jeffrey S. Groby, United States.
-Open source under MIT; based on Bluefever Software's VICE tutorial engine,
-with AI-assisted development using OpenAI ChatGPT/Codex. See CREDITS.md.
+JACE 2.0 adds an embedded neural correction to the tuned positional evaluation.
+Install the executable for your platform and leave TaperedEval enabled.
+No network file, GPU or training software is required.
 
-## Changes since 1.5.1
+Jeffrey S. Groby (United States) developed JACE with AI assistance from OpenAI
+ChatGPT/Codex. JACE is MIT licensed and originated from Bluefever Software's
+VICE tutorial engine. See CREDITS.md for attribution and NEURAL.md for training details.
 
-- Faster SEE attacker enumeration from the exchange square, preserving the
-  original equal-value ordering and king-safety checks (PR #31).
-- macOS CI moved to the supported macOS 15 ARM runner.
-- Updated UCI version identification and release documentation to 1.5.2.
+## Changes since 1.5.2
 
-The nonblocking hash-store experiment (PR #32) and direct attack-detection
-experiment (PR #33) were closed without merging and are not included.
-This release introduces no further search or evaluation changes beyond the
-already accepted baseline cb32a871fe1b641b24511c72967d7a929c725e8c.
+- Tuned 21 classical evaluation parameters and added offline tuning tools.
+- Added a 16-unit network with incremental updates for both colors.
+- Kept classical evaluation for positions with six or fewer pieces.
 
-## Validation and strength
+## Match results
 
-The accepted SEE change matched 20,853 reference capture scores and 647,040
-attacker sets. Seven alternating fixed-depth benchmark passes on Apple M1 Max
-preserved search scores, principal variations and node counts while reducing
-median search time by 11.43%. A 256-game paired match against 1.5.1 at 60+1,
-four threads and 64 MB hash scored 76 wins, 56 losses and 124 draws (53.91%;
-+27.20 +/-31.63 Elo). All games ended normally and were independently verified.
-The interval includes zero: this is not a conclusive strength gain or an
-absolute CCRL rating. Evidence is in validation/see-enumeration and PR #31.
-
-JACE remains independently unrated. Earlier local opponent testing suggests
-only a very provisional 2000-2200 Elo range; it does not calibrate this release
-across thread counts, hardware or time controls.
+At 60+1, one thread and 64 MB per engine, the candidate scored 180/256
+and then 361/512 against tuned commit ad0a3c5. The second match used 256
+fresh openings with colors reversed. Its estimated gain was +151 ± 28 Elo
+against that specific opponent. An independent rating requires external testing.
 
 ## Downloads and configuration
 
@@ -47,4 +36,4 @@ MultiPV greater than 1 and console mode search serially. Optional Syzygy WDL/DTZ
 probing uses Fathom; set SyzygyPath to separately downloaded table files.
 Books and tablebase data are not bundled or required to run the engine.
 
-Source and downloads: https://github.com/jsgroby/jace/releases/tag/v1.5.2
+Source and downloads: https://github.com/jsgroby/jace/releases/tag/v2.0

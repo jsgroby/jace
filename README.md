@@ -1,4 +1,4 @@
-# JACE 1.5.2
+# JACE 2.0
 
 JACE is a UCI chess engine developed by Jeffrey S. Groby,
 based on Bluefever Software's VICE tutorial engine. It needs a chess GUI
@@ -29,7 +29,7 @@ For automated packages and the release process, see [CI.md](CI.md).
   aspiration windows, quiescence, null-move pruning, and late move reductions.
 - Transposition table; capture ordering using MVV/LVA and static exchange
   evaluation (SEE); killer, history, and counter-move ordering.
-- Tapered evaluation, pawn evaluation caching, and cached SEE work.
+- Tapered evaluation with an [embedded neural correction](NEURAL.md), pawn caching and cached SEE.
 - Early-exit legal-move probing for terminal-position checks.
 - UCI `searchmoves`, MultiPV (1–16), pondering, adjustable hash,
   Clear Hash, and Move Overhead.
@@ -47,11 +47,9 @@ TaperedEval true, and equal hash allocations for both engines.
 
 ## Release and validation
 
-See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the 1.5.2 release summary and
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the 2.0 release summary and
 [validation/](validation/) for regression and performance evidence.
-This release packages the accepted baseline; it does not introduce a new
-search or evaluation experiment. Benchmark speedups and short self-play
-matches are not an established CCRL rating.
+See [NEURAL.md](NEURAL.md) for training sources, model details and paired match results.
 
 ## Credits and license
 
