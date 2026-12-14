@@ -1,8 +1,7 @@
-# Jace 1.5.2 baseline
+# Jace 2.0 baseline
 
-This release packages the accepted baseline, including SEE and pawn caching,
-early-exit legal-move probing, and UCI control improvements.
-The engine reports `Jace 1.5.2`, author `Jeffrey S. Groby`.
+The compiler embeds network.inc in the executable. Training tools and an external model file are unnecessary for play.
+The engine reports `Jace 2.0`, author `Jeffrey S. Groby`.
 The executable is `jace-baseline` on macOS/Linux, `jace-windows-arm64.exe` on
 Windows ARM64, and `jace-windows-x64.exe` on Windows x64.
 Keep previous engines in separate folders for comparison/rollback.

@@ -20,7 +20,8 @@ with tempfile.TemporaryDirectory() as tmp:
     request = ' '.join(map(str, [0,*weights]))+'\n'
     actual = list(map(int, run('eval-tune', request)))
     assert actual == fixed, 'Mutable/default evaluation differs from production'
-    assert actual[-1] == actual[-2], 'White score orientation changed'
+    # On this color-symmetric board the embedded model values the move.
+    assert actual[-2:] == [6, -6], 'White-relative neural tempo changed'
     changed = weights.copy(); changed[0] = max(int(params[0][2]), weights[0]-4)
     requests = ' '.join(map(str,[0,*changed]))+'\n'+request
     values = list(map(int, run('eval-tune', requests)))

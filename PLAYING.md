@@ -2,7 +2,7 @@
 
 Download and extract the archive for your operating system and CPU from
 https://github.com/jsgroby/jace/releases. Install the executable as a **UCI**
-engine in your chess GUI. The executable reports `Jace 1.5.2`, author
+engine in your chess GUI. The executable reports `Jace 2.0`, author
 `Jeffrey S. Groby`. Select it in the GUI to play or analyze.
 
 ## Platform requirements
@@ -26,7 +26,8 @@ Keep the extracted Unix executable permission; if necessary use
   same allocation for both engines in a comparison.
 - MultiPV: 1 for games; increase it for multiple analysis lines.
 - Ponder: false for controlled tests; enable only when your GUI supports it.
-- TaperedEval: true.
+- TaperedEval: true. Keep this enabled for the embedded neural evaluator.
+  Turning it off selects the legacy untapered evaluation. No network download is needed.
 - Book: false for controlled tests. No book is bundled. For optional book
   use, supply a permitted Polyglot book named `performance.bin` in the engine's
   working directory and enable Book. The working directory is GUI-dependent.

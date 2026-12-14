@@ -49,3 +49,10 @@ Pinned revision: c9c6fef0dddc05d2e242c183acf5833149ab676d.
 Tablebase data files are separate user-supplied resources and are not included
 in JACE source or executable packages. CI downloads checksum-pinned small
 python-chess tablebase fixtures only for validation, never packaging them.
+
+## Neural evaluation
+
+Jeffrey S. Groby developed JACE's model with OpenAI ChatGPT/Codex assistance.
+Training used local engine games, rated games from the [Lichess open database](https://database.lichess.org/)
+and scores generated offline using [Stockfish 19](https://github.com/official-stockfish/Stockfish).
+JACE ships its own weights. See [NEURAL.md](NEURAL.md) for provenance.

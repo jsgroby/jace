@@ -348,6 +348,7 @@ int ReferenceEvalPosition(const S_BOARD *pos) {
 
 	if(pos->pceNum[wB] >= 2) score += ReferenceBishopPair;
 	if(pos->pceNum[bB] >= 2) score -= ReferenceBishopPair;
+ if(EngineOptions->TaperedEval) score+=NeuralScore(pos);
 
 	if(pos->side == WHITE) {
 		return score;

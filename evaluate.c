@@ -385,6 +385,7 @@ int EvalPositionForSearch(const S_BOARD *pos,S_PAWNCACHE *cache,int tapered) {
 
 	if(pos->pceNum[wB] >= 2) score += BishopPair;
 	if(pos->pceNum[bB] >= 2) score -= BishopPair;
+ if(tapered) score+=NeuralScore(pos);
 
 	if(pos->side == WHITE) {
 		return score;
