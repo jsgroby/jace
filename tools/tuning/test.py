@@ -22,6 +22,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert actual == fixed, 'Mutable/default evaluation differs from production'
     # On this color-symmetric board the embedded model values the move.
     assert actual[-2:] == [6, -6], 'White-relative neural tempo changed'
+    # The last FEN parsed must not supply the accumulator for earlier rows.
+    dataset.write_text(''.join(f'0.5\t{fen}\n' for fen in reversed(paired)))
+    assert list(map(int, run('eval-fixed', '0\n'))) == fixed[::-1]
+    dataset.write_text(''.join(f'{[0,0.5,1][i%3]}\t{fen}\n' for i,fen in enumerate(paired)))
     changed = weights.copy(); changed[0] = max(int(params[0][2]), weights[0]-4)
     requests = ' '.join(map(str,[0,*changed]))+'\n'+request
     values = list(map(int, run('eval-tune', requests)))
