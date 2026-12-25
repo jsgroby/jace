@@ -57,6 +57,8 @@ static void ClearForSearch(S_BOARD *pos,S_SEARCHINFO *info) {
   int keep=pos->fiftyMove;if(keep>100) keep=100;if(keep>pos->hisPly) keep=pos->hisPly;
   memmove(pos->history,pos->history+pos->hisPly-keep,(size_t)keep*sizeof pos->history[0]);
   pos->hisPly=keep;
+  /* Reindexed history no longer corresponds to saved accumulators. */
+  for(int i=0;i<MAXDEPTH;i++) pos->nnUndo[i].historyIndex=-1;
  }
  memset(info->state.counterMoves,0,sizeof info->state.counterMoves);
  memset(pos->searchHistory,0,sizeof pos->searchHistory);

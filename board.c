@@ -219,6 +219,7 @@ int ParseFen(char *fen, S_BOARD *out) {
 }
 
 void ResetBoard(S_BOARD *pos) {
+ for(int i=0;i<MAXDEPTH;i++) pos->nnUndo[i].historyIndex=-1;
 
 	int index = 0;
 
