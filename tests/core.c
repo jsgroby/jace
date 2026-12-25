@@ -455,6 +455,19 @@ int main(void) {
  fen(&p,"7k/8/8/3pP3/8/8/K7/8 w - - 0 1");assert(RepetitionKey(&p)!=rep);
  /* A legal king cannot recapture onto the defending bishop's diagonal. */
  see(&p,"8/8/4k3/3p4/8/8/6B1/K2Q4 w - - 0 1","d1d5",100);
+ /* Force two wraps of the neural undo cache, then undo to the root. */
+ fen(&p,START_FEN);
+ {
+  char *cycle[]={"g1f3","g8f6","f3g1","f6g8"};
+  int initialScore=NeuralScore(&p);
+  for(int i=0;i<2*MAXDEPTH+4;i++){
+   int move=ParseMove(cycle[i%4],&p);
+   assert(move!=NOMOVE && MakeMove(&p,move));p.ply=0;
+   assert(NeuralValid(&p));
+  }
+  while(p.hisPly){p.ply=1;TakeMove(&p);assert(NeuralValid(&p));}
+  assert(NeuralScore(&p)==initialScore);
+ }
  /* Seeded random legal play: mirror symmetry and complete undo invariants. */
  unsigned seed=42;
  for(int game=0;game<40;game++) {

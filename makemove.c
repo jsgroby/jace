@@ -2,6 +2,7 @@
 
 #include "defs.h"
 #include "stdio.h"
+#include <string.h>
 
 #define HASH_PCE(pce,sq) (pos->posKey ^= (PieceKeys[(pce)][(sq)]))
 #define HASH_CA (pos->posKey ^= (CastleKeys[(pos->castlePerm)]))
@@ -23,10 +24,10 @@ const int CastlePerm[120] = {
     15, 15, 15, 15, 15, 15, 15, 15, 15, 15
 };
 
-static void ClearPiece(const int sq, S_BOARD *pos) {
+static void ClearPiece(const int sq, S_BOARD *pos, int updateNN) {
 
 	ASSERT(SqOnBoard(sq));
-	ASSERT(CheckBoard(pos));
+	ASSERT(!updateNN || CheckBoard(pos));
 	
     int pce = pos->pieces[sq];
 	
@@ -40,7 +41,7 @@ static void ClearPiece(const int sq, S_BOARD *pos) {
 	
     HASH_PCE(pce,sq);
 	
-	NeuralChange(pos,pce,sq,-1);
+	if(updateNN) NeuralChange(pos,pce,sq,-1);
  pos->pieces[sq] = EMPTY;
     pos->material[col] -= PieceVal[pce];
 	
@@ -73,7 +74,7 @@ static void ClearPiece(const int sq, S_BOARD *pos) {
 }
 
 
-static void AddPiece(const int sq, S_BOARD *pos, const int pce) {
+static void AddPiece(const int sq, S_BOARD *pos, const int pce, int updateNN) {
 
     ASSERT(PieceValid(pce));
     ASSERT(SqOnBoard(sq));
@@ -83,7 +84,7 @@ static void AddPiece(const int sq, S_BOARD *pos, const int pce) {
 
     HASH_PCE(pce,sq);
 	
-	NeuralChange(pos,pce,sq,1);
+	if(updateNN) NeuralChange(pos,pce,sq,1);
  pos->pieces[sq] = pce;
 
     if(PieceBig[pce]) {
@@ -103,7 +104,7 @@ static void AddPiece(const int sq, S_BOARD *pos, const int pce) {
 	
 }
 
-static void MovePiece(const int from, const int to, S_BOARD *pos) {
+static void MovePiece(const int from, const int to, S_BOARD *pos, int updateNN) {
 
     ASSERT(SqOnBoard(from));
     ASSERT(SqOnBoard(to));
@@ -119,8 +120,7 @@ static void MovePiece(const int from, const int to, S_BOARD *pos) {
 #endif
 
 	HASH_PCE(pce,from);
-	NeuralChange(pos,pce,from,-1);
- NeuralChange(pos,pce,to,1);
+	if(updateNN) NeuralMove(pos,pce,from,to);
  pos->pieces[from] = EMPTY;
 	
 	HASH_PCE(pce,to);
@@ -163,27 +163,31 @@ int MakeMove(S_BOARD *pos, int move) {
 	ASSERT(pos->hisPly >= 0 && pos->hisPly < MAXGAMEMOVES);
 	ASSERT(pos->ply >= 0 && pos->ply < MAXDEPTH);
 	
-	pos->history[pos->hisPly].posKey = RepetitionKey(pos);
+	int slot=pos->hisPly%MAXDEPTH;
+ memcpy(pos->nnUndo[slot].value,pos->nn,sizeof pos->nn);
+ pos->nnUndo[slot].count=pos->nnCount;
+ pos->nnUndo[slot].historyIndex=pos->hisPly;
+ pos->history[pos->hisPly].posKey = RepetitionKey(pos);
 	
 	if(move & MFLAGEP) {
         if(side == WHITE) {
-            ClearPiece(to-10,pos);
+            ClearPiece(to-10,pos, TRUE);
         } else {
-            ClearPiece(to+10,pos);
+            ClearPiece(to+10,pos, TRUE);
         }
     } else if (move & MFLAGCA) {
         switch(to) {
             case C1:
-                MovePiece(A1, D1, pos);
+                MovePiece(A1, D1, pos, TRUE);
 			break;
             case C8:
-                MovePiece(A8, D8, pos);
+                MovePiece(A8, D8, pos, TRUE);
 			break;
             case G1:
-                MovePiece(H1, F1, pos);
+                MovePiece(H1, F1, pos, TRUE);
 			break;
             case G8:
-                MovePiece(H8, F8, pos);
+                MovePiece(H8, F8, pos, TRUE);
 			break;
             default: ASSERT(FALSE); break;
         }
@@ -208,7 +212,7 @@ int MakeMove(S_BOARD *pos, int move) {
 	
 	if(captured != EMPTY) {
         ASSERT(PieceValid(captured));
-        ClearPiece(to, pos);
+        ClearPiece(to, pos, TRUE);
         pos->fiftyMove = 0;
     }
 	
@@ -232,13 +236,13 @@ int MakeMove(S_BOARD *pos, int move) {
         }
     }
 	
-	MovePiece(from, to, pos);
+	MovePiece(from, to, pos, TRUE);
 	
 	int prPce = PROMOTED(move);
     if(prPce != EMPTY)   {
         ASSERT(PieceValid(prPce) && !PiecePawn[prPce]);
-        ClearPiece(to, pos);
-        AddPiece(to, pos, prPce);
+        ClearPiece(to, pos, TRUE);
+        AddPiece(to, pos, prPce, TRUE);
     }
 	
 	if(PieceKing[pos->pieces[to]]) {
@@ -292,21 +296,21 @@ void TakeMove(S_BOARD *pos) {
 	
 	if(MFLAGEP & move) {
         if(pos->side == WHITE) {
-            AddPiece(to-10, pos, bP);
+            AddPiece(to-10, pos, bP, FALSE);
         } else {
-            AddPiece(to+10, pos, wP);
+            AddPiece(to+10, pos, wP, FALSE);
         }
     } else if(MFLAGCA & move) {
         switch(to) {
-            case C1: MovePiece(D1, A1, pos); break;
-            case C8: MovePiece(D8, A8, pos); break;
-            case G1: MovePiece(F1, H1, pos); break;
-            case G8: MovePiece(F8, H8, pos); break;
+            case C1: MovePiece(D1, A1, pos, FALSE); break;
+            case C8: MovePiece(D8, A8, pos, FALSE); break;
+            case G1: MovePiece(F1, H1, pos, FALSE); break;
+            case G8: MovePiece(F8, H8, pos, FALSE); break;
             default: ASSERT(FALSE); break;
         }
     }
 	
-	MovePiece(to, from, pos);
+	MovePiece(to, from, pos, FALSE);
 	
 	if(PieceKing[pos->pieces[from]]) {
         pos->KingSq[pos->side] = from;
@@ -315,15 +319,22 @@ void TakeMove(S_BOARD *pos) {
 	int captured = CAPTURED(move);
     if(captured != EMPTY) {
         ASSERT(PieceValid(captured));
-        AddPiece(to, pos, captured);
+        AddPiece(to, pos, captured, FALSE);
     }
 	
 	if(PROMOTED(move) != EMPTY)   {
         ASSERT(PieceValid(PROMOTED(move)) && !PiecePawn[PROMOTED(move)]);
-        ClearPiece(from, pos);
-        AddPiece(from, pos, (PieceCol[PROMOTED(move)] == WHITE ? wP : bP));
+        ClearPiece(from, pos, FALSE);
+        AddPiece(from, pos, (PieceCol[PROMOTED(move)] == WHITE ? wP : bP), FALSE);
     }
 	
+    int slot=pos->hisPly%MAXDEPTH;
+    if(pos->nnUndo[slot].historyIndex==pos->hisPly) {
+        memcpy(pos->nn,pos->nnUndo[slot].value,sizeof pos->nn);
+        pos->nnCount=pos->nnUndo[slot].count;
+    } else {
+        NeuralRefresh(pos);
+    }
     ASSERT(CheckBoard(pos));
 
 }

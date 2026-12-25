@@ -190,6 +190,7 @@ void AllInit(void) {
  EngineOptions->MoveOverhead = 50;
  EngineOptions->SyzygyProbeLimit = 5;
 	InitSq120To64();
+ CheckNeuralWeights();
 	InitBitMasks();
 	InitHashKeys();
 	InitFilesRanksBrd();

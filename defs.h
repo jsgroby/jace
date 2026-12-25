@@ -111,8 +111,11 @@ typedef struct {
 typedef struct {
 
 	int pieces[BRD_SQ_NUM];
- int32_t nn[2][16];
+ int16_t nn[2][16];
  int nnCount;
+ /* Search is bounded by MAXDEPTH. Longer game histories can evict
+  * older entries, in which case TakeMove rebuilds from the board. */
+ struct { int16_t value[2][16]; int count,historyIndex; } nnUndo[MAXDEPTH];
 	U64 pawns[3];
 
 	int KingSq[2];
@@ -146,6 +149,8 @@ typedef struct {
 	int searchKillers[2][MAXDEPTH];
 
 } S_BOARD;
+void NeuralMove(S_BOARD *pos,int piece,int from,int to);
+void CheckNeuralWeights(void);
 void NeuralRefresh(S_BOARD *pos);
 void NeuralChange(S_BOARD *pos,int piece,int sq,int sign);
 int NeuralScore(const S_BOARD *pos);
