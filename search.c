@@ -167,6 +167,33 @@ static int RootAllowed(const S_SEARCHINFO *info,int move) {
 enum { SINGULAR_MIN_DEPTH=6, SINGULAR_LIMIT=2 };
 static int AlphaBeta(int alpha,int beta,int depth,S_BOARD *pos,S_SEARCHINFO *info,int doNull);
 
+/* Test up to three non-losing captures against a raised threshold.
+ * Require both quiescence and a reduced search to agree. Do not store
+ * a full-depth TT bound for a speculative cutoff. */
+static int ProbCut(S_BOARD *pos,S_SEARCHINFO *info,int depth,int beta,int hashMove) {
+ const int target=beta+180;
+ S_MOVELIST caps;
+ GenerateAllCaps(pos,&caps);
+ int deferred=OrderMoves(pos,&caps,hashMove,info);
+ int tried=0;
+ for(int i=0;i<caps.count && tried<3;i++) {
+  if(i==1 && deferred) ScoreRemainingCaptures(pos,&caps);
+  PickNextMove(i,&caps);
+  int move=caps.moves[i].move;
+  if(!(move&MFLAGCAP) || PROMOTED(move)) continue;
+  int see=caps.moves[i].see;
+  if((see==INT_MAX?SEE(pos,move):see)<0 || !MakeMove(pos,move)) continue;
+  tried++;
+  int score=-Quiescence(-target,1-target,pos,info);
+  if(!info->stopped && score>=target)
+   score=-AlphaBeta(-target,1-target,depth-4,pos,info,FALSE);
+  TakeMove(pos);
+  if(info->stopped) return FALSE;
+  if(score>=target) return TRUE;
+ }
+ return FALSE;
+}
+
 /* Slot zero is the selected hash move. Search only the alternatives,
  * starting one ply below this node. This avoids probing or storing a
  * bound for a position with an excluded move. */
@@ -210,6 +237,12 @@ static int AlphaBeta(int alpha,int beta,int depth,S_BOARD *pos,S_SEARCHINFO *inf
   MakeNullMove(pos);score=-AlphaBeta(-beta,-beta+1,depth-4,pos,info,FALSE);TakeNullMove(pos);
   if(info->stopped) return 0;
   if(score>=beta && abs(score)<ISMATE) {info->nullCut++;return beta;}
+ }
+ if(doNull && pos->ply && !inCheck && depth>=5 && beta-alpha==1 &&
+    abs(beta)<19000 && pos->fiftyMove<90 && pos->nnCount>7 &&
+    info->state.singularDepth<SINGULAR_LIMIT) {
+  if(ProbCut(pos,info,depth,beta,hashMove)) return beta;
+  if(info->stopped) return 0;
  }
  S_MOVELIST list;GenerateAllMoves(pos,&list);
  int deferred=OrderMoves(pos,&list,hashMove,info);
