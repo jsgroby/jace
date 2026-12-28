@@ -178,6 +178,7 @@ typedef struct {
 typedef struct {
  int counterMoves[13][BRD_SQ_NUM];
  int rootBestMove;
+ int singularDepth; /* Number of singular extensions on this path. */
  S_PAWNCACHE pawnCache;
 } S_SEARCHSTATE;
 
@@ -386,6 +387,7 @@ extern void WaitForSearchSignal(S_SEARCHINFO *info);
 // pvtable.c
 extern void InitHashTable(S_HASHTABLE *table, const int MB);
 extern void StoreHashEntry(S_BOARD *pos, const int move, int score, const int flags, const int depth);
+extern int SingularBound(const S_BOARD *pos,int move,int depth,int *bound);
 extern int ProbeHashEntry(S_BOARD *pos, int *move, int *score, int alpha, int beta, int depth);
 extern int ProbePvMove(const S_BOARD *pos);
 extern int PvDrawReached(const S_BOARD *pos);

@@ -183,6 +183,19 @@ void InitHashTable(S_HASHTABLE *table, const int MB) {
 	table->generation = 0;
 }
 
+/* A move alone can be reused across histories. A singularity test also
+ * needs a reliable score from the same reversible history. Recheck the
+ * move because a shared entry can change after the ordinary probe. */
+int SingularBound(const S_BOARD *pos,int move,int depth,int *bound) {
+ if(!move || !pos->HashTable->pTable || pos->HashTable->numEntries<2) return FALSE;
+ S_HASHENTRY e=ReadHashEntry(pos->HashTable,HashIndex(pos));
+ if(e.posKey!=pos->posKey || e.move!=move || e.depth<depth-2 ||
+    (e.flags!=HFEXACT && e.flags!=HFBETA) || abs(e.score)>=20000 ||
+    e.fiftyMove!=pos->fiftyMove || e.context!=DrawContext(pos)) return FALSE;
+ *bound=e.score-2*depth;
+ return TRUE;
+}
+
 int ProbeHashEntry(S_BOARD *pos, int *move, int *score, int alpha, int beta, int depth) {
 
 	ASSERT(pos != NULL);
