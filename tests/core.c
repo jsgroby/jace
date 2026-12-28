@@ -416,11 +416,45 @@ static void TestAdaptiveTime(void) {
  puts("ADAPTIVE TIME TARGET TESTS PASS");
 }
 
+static void TestSingular(void) {
+ S_BOARD p={0};S_SEARCHINFO info={0};int bound;
+ fen(&p,"6k1/7p/8/3q4/8/8/P7/3R2K1 w - - 0 1");
+ InitHashTable(p.HashTable,4);ClearForSearch(&p,&info);
+ int win=ParseMove("d1d5",&p),quiet=ParseMove("a2a3",&p);
+ assert(win!=NOMOVE && quiet!=NOMOVE);
+ StoreHashEntry(&p,win,400,HFALPHA,5);
+ assert(!SingularBound(&p,win,6,&bound));
+ StoreHashEntry(&p,win,400,HFBETA,5);
+ assert(SingularBound(&p,win,6,&bound) && bound==388);
+ assert(!SingularBound(&p,quiet,6,&bound));
+ assert(!SingularBound(&p,win,8,&bound));
+ p.fiftyMove=1;assert(!SingularBound(&p,win,6,&bound));p.fiftyMove=0;
+ StoreHashEntry(&p,win,20000,HFEXACT,5);
+ assert(!SingularBound(&p,win,6,&bound));
+ StoreHashEntry(&p,win,400,HFEXACT,5);
+ assert(SingularBound(&p,win,6,&bound));
+ S_MOVELIST list;GenerateAllMoves(&p,&list);
+ int deferred=OrderMoves(&p,&list,win,&info);PickNextMove(0,&list);
+ U64 key=p.posKey;
+ assert(list.moves[0].move==win);
+ assert(IsSingular(&p,&info,&list,deferred,6,100));
+ assert(ProbePvMove(&p)==win && CheckBoard(&p) && p.posKey==key);
+ GenerateAllMoves(&p,&list);deferred=OrderMoves(&p,&list,quiet,&info);
+ PickNextMove(0,&list);assert(list.moves[0].move==quiet);
+ assert(!IsSingular(&p,&info,&list,deferred,6,100));
+ info.state.singularDepth=1;info.nodeLimit=1;info.nodes=1;
+ assert(!IsSingular(&p,&info,&list,deferred,6,100));
+ assert(info.stopped && info.state.singularDepth==1 && p.posKey==key);
+ assert(p.ply==0 && p.hisPly==0 && CheckBoard(&p));
+ ClearForSearch(&p,&info);assert(info.state.singularDepth==0);
+ FreeHashTable(p.HashTable);
+ puts("SINGULAR EXTENSION TESTS PASS");
+}
 int main(void) {
  ReferenceInitMvvLva();
  setbuf(stdout,NULL);AllInit();TestLegalProbe();TestPvDrawTermination();EngineOptions->UseBook=FALSE;
  S_BOARD p={0};S_SEARCHINFO info={0};info.options=*EngineOptions;info.GAME_MODE=UCIMODE;
- TestAdaptiveTime();TestQSearchEquivalence();TestHashFull();TestRestrictedRoot();TestWorkerResources();TestSearchSnapshot();TestPassedKings();TestPawnEvaluation();TestDeferredOrdering();TestSeeCache();
+ TestSingular();TestAdaptiveTime();TestQSearchEquivalence();TestHashFull();TestRestrictedRoot();TestWorkerResources();TestSearchSnapshot();TestPassedKings();TestPawnEvaluation();TestDeferredOrdering();TestSeeCache();
  const char *fens[]={START_FEN,"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1","8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1","r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1"};
  U64 expected[]={197281,97862,43238,9467};int depths[]={4,3,4,3};
  for(int i=0;i<4;i++){fen(&p,fens[i]);U64 n=perft(&p,depths[i]);printf("perft %d: %llu\n",i,n);assert(n==expected[i]);int ev=EvalPosition(&p);MirrorBoard(&p);assert(EvalPosition(&p)==ev);}

@@ -67,7 +67,7 @@ static void ClearForSearch(S_BOARD *pos,S_SEARCHINFO *info) {
  pos->HashTable->overWrite=pos->HashTable->hit=pos->HashTable->cut=0;
  if(!pos->HashTable->borrowed) pos->HashTable->generation++;
  pos->ply=0;info->stopped=0;info->nodes=0;info->seldepth=0;info->fh=info->fhf=0;info->nullCut=0;
- info->state.rootBestMove=NOMOVE;info->tbHits=0;
+ info->state.rootBestMove=NOMOVE;info->state.singularDepth=0;info->tbHits=0;
 }
 static int AtLimit(const S_BOARD *pos) {
  return pos->ply>=MAXDEPTH-1 || pos->hisPly>=MAXGAMEMOVES-1;
@@ -164,6 +164,30 @@ static int RootAllowed(const S_SEARCHINFO *info,int move) {
  for(int i=0;i<info->excludedCount;i++) if(info->excludedMoves[i]==move) return FALSE;
  return TRUE;
 }
+enum { SINGULAR_MIN_DEPTH=6, SINGULAR_LIMIT=2 };
+static int AlphaBeta(int alpha,int beta,int depth,S_BOARD *pos,S_SEARCHINFO *info,int doNull);
+
+/* Slot zero is the selected hash move. Search only the alternatives,
+ * starting one ply below this node. This avoids probing or storing a
+ * bound for a position with an excluded move. */
+static int IsSingular(S_BOARD *pos,S_SEARCHINFO *info,const S_MOVELIST *moves,
+                      int deferred,int depth,int bound) {
+ S_MOVELIST alternatives=*moves;
+ if(deferred) ScoreRemainingCaptures(pos,&alternatives);
+ int saved=info->state.singularDepth;
+ info->state.singularDepth=SINGULAR_LIMIT; /* No recursive verification. */
+ int singular=TRUE;
+ for(int i=1;i<alternatives.count;i++) {
+  PickNextMove(i,&alternatives);
+  if(!MakeMove(pos,alternatives.moves[i].move)) continue;
+  int score=-AlphaBeta(-bound,1-bound,depth/2-1,pos,info,FALSE);
+  TakeMove(pos);
+  if(info->stopped || score>=bound) { singular=FALSE;break; }
+ }
+ info->state.singularDepth=saved;
+ return singular;
+}
+
 static int AlphaBeta(int alpha,int beta,int depth,S_BOARD *pos,S_SEARCHINFO *info,int doNull) {
  ASSERT(CheckBoard(pos));
  if(depth<=0) return Quiescence(alpha,beta,pos,info);
@@ -195,10 +219,18 @@ static int AlphaBeta(int alpha,int beta,int depth,S_BOARD *pos,S_SEARCHINFO *inf
   PickNextMove(i,&list);int move=list.moves[i].move;
   if(!pos->ply && !RootAllowed(info,move)) continue;
   int quiet=!(move&(MFLAGCAP|MFLAGPROM));
+  int extension=0,bound;
+  if(i==0 && depth>=SINGULAR_MIN_DEPTH && pos->ply && !inCheck &&
+     info->state.singularDepth<SINGULAR_LIMIT && move==hashMove &&
+     SingularBound(pos,move,depth,&bound)) {
+   extension=IsSingular(pos,info,&list,deferred,depth,bound);
+   if(info->stopped) return 0;
+  }
   int killer=move==pos->searchKillers[0][pos->ply] || move==pos->searchKillers[1][pos->ply];
   if(!MakeMove(pos,move)) continue;
   legal++;
-  int childDepth=depth-1,reduced=childDepth;
+  info->state.singularDepth+=extension;
+  int childDepth=depth-1+extension,reduced=childDepth;
   int givesCheck=SqAttacked(pos->KingSq[pos->side],pos->side^1,pos);
   if(!inCheck && quiet && !givesCheck && !killer && depth>=3 && legal>=4) {
    reduced-=depth>=6 && legal>=8 ? 2:1;
@@ -210,6 +242,7 @@ static int AlphaBeta(int alpha,int beta,int depth,S_BOARD *pos,S_SEARCHINFO *inf
    if(!info->stopped && score>alpha && reduced!=childDepth) score=-AlphaBeta(-alpha-1,-alpha,childDepth,pos,info,TRUE);
    if(!info->stopped && score>alpha && score<beta) score=-AlphaBeta(-beta,-alpha,childDepth,pos,info,TRUE);
   }
+  info->state.singularDepth-=extension;
   TakeMove(pos);
   if(info->stopped) return 0;
   if(score>best) {best=score;bestMove=move;if(!pos->ply) info->state.rootBestMove=move;}
