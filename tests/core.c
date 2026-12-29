@@ -416,6 +416,23 @@ static void TestAdaptiveTime(void) {
  puts("ADAPTIVE TIME TARGET TESTS PASS");
 }
 
+static void TestProbCut(void) {
+ S_BOARD p={0};S_SEARCHINFO info={0};
+ fen(&p,"6k1/ppp4p/8/3q4/8/8/PPP4P/3R2K1 w - - 0 1");
+ InitHashTable(p.HashTable,4);ClearForSearch(&p,&info);
+ U64 key=p.posKey;
+ int capture=ParseMove("d1d5",&p);assert(capture!=NOMOVE);
+ assert(ProbCut(&p,&info,5,0,capture));
+ assert(CheckBoard(&p) && p.posKey==key && ProbePvMove(&p)==NOMOVE);
+ assert(!ProbCut(&p,&info,5,1500,NOMOVE));
+ info.nodeLimit=1;info.nodes=1;
+ assert(!ProbCut(&p,&info,5,0,capture));
+ assert(info.stopped && CheckBoard(&p) && p.posKey==key && !p.ply && !p.hisPly);
+ info.nodeLimit=0;ClearForSearch(&p,&info);fen(&p,START_FEN);
+ assert(!ProbCut(&p,&info,5,-500,NOMOVE));
+ FreeHashTable(p.HashTable);
+ puts("PROBCUT TESTS PASS");
+}
 static void TestSingular(void) {
  S_BOARD p={0};S_SEARCHINFO info={0};int bound;
  fen(&p,"6k1/7p/8/3q4/8/8/P7/3R2K1 w - - 0 1");
@@ -454,7 +471,7 @@ int main(void) {
  ReferenceInitMvvLva();
  setbuf(stdout,NULL);AllInit();TestLegalProbe();TestPvDrawTermination();EngineOptions->UseBook=FALSE;
  S_BOARD p={0};S_SEARCHINFO info={0};info.options=*EngineOptions;info.GAME_MODE=UCIMODE;
- TestSingular();TestAdaptiveTime();TestQSearchEquivalence();TestHashFull();TestRestrictedRoot();TestWorkerResources();TestSearchSnapshot();TestPassedKings();TestPawnEvaluation();TestDeferredOrdering();TestSeeCache();
+ TestProbCut();TestSingular();TestAdaptiveTime();TestQSearchEquivalence();TestHashFull();TestRestrictedRoot();TestWorkerResources();TestSearchSnapshot();TestPassedKings();TestPawnEvaluation();TestDeferredOrdering();TestSeeCache();
  const char *fens[]={START_FEN,"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1","8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1","r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1"};
  U64 expected[]={197281,97862,43238,9467};int depths[]={4,3,4,3};
  for(int i=0;i<4;i++){fen(&p,fens[i]);U64 n=perft(&p,depths[i]);printf("perft %d: %llu\n",i,n);assert(n==expected[i]);int ev=EvalPosition(&p);MirrorBoard(&p);assert(EvalPosition(&p)==ev);}

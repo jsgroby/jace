@@ -1,39 +1,45 @@
-# JACE 2.0
+# JACE 2.1
 
-JACE 2.0 adds an embedded neural correction to the tuned positional evaluation.
-Install the executable for your platform and leave TaperedEval enabled.
-No network file, GPU or training software is required.
+JACE 2.1 improves search and speeds up incremental evaluation. It uses the
+same embedded neural network as JACE 2.0. Existing UCI settings still work.
 
-Jeffrey S. Groby (United States) developed JACE with AI assistance from OpenAI
-ChatGPT/Codex. JACE is MIT licensed and originated from Bluefever Software's
-VICE tutorial engine. See CREDITS.md for attribution and NEURAL.md for training details.
+## Changes since 2.0
 
-## Changes since 1.5.2
-
-- Tuned 21 classical evaluation parameters and added offline tuning tools.
-- Added a 16-unit network with incremental updates for both colors.
-- Kept classical evaluation for positions with six or fewer pieces.
+- **ProbCut** checks promising captures with quiescence and a reduced-depth
+  search before deciding whether to skip the remaining moves.
+- **Singular extensions** spend an extra ply on a move when a search of
+  the alternatives finds no close competitor. Each line allows up to two extensions.
+- **Faster neural updates** combine piece movements and restore saved
+  evaluation totals when undoing moves. A 72-position Apple Silicon benchmark
+  measured 3.79% higher search throughput with identical fixed-node results.
 
 ## Match results
 
-At 60+1, one thread and 64 MB per engine, the candidate scored 180/256
-and then 361/512 against tuned commit ad0a3c5. The second match used 256
-fresh openings with colors reversed. Its estimated gain was +151 ± 28 Elo
-against that specific opponent. An independent rating requires external testing.
+Each change was tested against its immediate predecessor across 384 opening
+pairs with colors reversed, at 60+1 with one thread and 64 MB of hash per engine.
 
-## Downloads and configuration
+| Change | Wins | Losses | Draws | Score |
+|---|---:|---:|---:|---:|
+| Neural updates | 214 | 188 | 366 | 51.69% |
+| Singular extensions | 239 | 180 | 349 | 53.84% |
+| ProbCut | 244 | 158 | 366 | 55.60% |
 
-Packages target Windows x64/ARM64, Linux x64/ARM64 and macOS ARM64. Choose the
-archive matching the test machine; Windows x64 uses jace-windows-x64.exe.
-Each archive includes instructions, copyright/license notices, build provenance
-and SHA-256 checksums. The staged release executable is smoke-tested before
-packaging. macOS binaries are unsigned; Linux builds target Ubuntu 24.04.
+These are local self-play results. The separate matches do not establish
+a combined Elo gain or an independent engine rating.
 
-Lazy SMP supports Threads 1-4 (default 1), with Hash shared across workers.
-For matches use MultiPV=1, Ponder=false, Book=false and TaperedEval=true, and
-explicitly set Threads and Hash to the tester's chosen configuration.
-MultiPV greater than 1 and console mode search serially. Optional Syzygy WDL/DTZ
-probing uses Fathom; set SyzygyPath to separately downloaded table files.
-Books and tablebase data are not bundled or required to run the engine.
+## Download and play
 
-Source and downloads: https://github.com/jsgroby/jace/releases/tag/v2.0
+Choose the archive for your platform, extract it and add the executable as
+a UCI engine in your chess GUI. Packages support Windows x64 and ARM64,
+Linux x64 and ARM64 (Ubuntu 24.04), and macOS ARM64 (Apple Silicon).
+The macOS executable is unsigned. Each archive has a SHA-256 checksum.
+
+Leave TaperedEval enabled to use the embedded network. No separate network,
+GPU, book or tablebase files are required. For optional Syzygy support, set
+SyzygyPath to your local tablebase directory. Lazy SMP supports 1–4 threads
+with shared hash. MultiPV above 1 and console mode use a single thread.
+
+Jeffrey S. Groby developed JACE with AI assistance from OpenAI ChatGPT/Codex.
+JACE is MIT licensed and originated from Bluefever Software's VICE tutorial
+engine. See [credits](https://github.com/jsgroby/jace/blob/v2.1/CREDITS.md)
+and [network details](https://github.com/jsgroby/jace/blob/v2.1/NEURAL.md).
