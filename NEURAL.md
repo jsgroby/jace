@@ -1,4 +1,4 @@
-# JACE 2.0 evaluation
+# JACE 2.1 evaluation
 
 JACE adds a learned correction to its tuned tapered score. Each board holds
 two 16-element sums, one for each color perspective. Moving a piece changes
