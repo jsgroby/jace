@@ -7,7 +7,7 @@ engine in your chess GUI. The executable reports `Jace 2.1`, author
 
 ## Platform requirements
 
-- macOS: the supplied build is for Apple Silicon (ARM64), built on macOS 14.
+- macOS: the supplied build is for Apple Silicon (ARM64), built on macOS 26 targeting macOS 14.
   It is unsigned and not notarized. If macOS blocks it, use Apple's normal
   approval flow for a download you trust, or build from source. There is no
   Intel macOS package in this release matrix.
